@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Diário de Classe</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<button class="theme-toggle" id="btnTema" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro">🌙</button>
+
+<!-- TELA DE LOGIN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>📔 Diário de Classe</h1>
+    <p>Entre para acessar</p>
+    <label>Email</label>
+    <input type="email" id="loginEmail" placeholder="seu@email.com" autocomplete="username" />
+    <label>Senha</label>
+    <input type="password" id="loginSenha" placeholder="••••••••" autocomplete="current-password" />
+    <div class="login-erro hidden" id="loginErro"></div>
+    <button class="btn-primary" id="btnLogin">Entrar</button>
+  </div>
+</div>
+
+<div class="app hidden" id="appRoot">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>📔 Diário</h1>
+    </div>
+    <div class="turmas-list" id="turmasList"></div>
+    <button class="btn-ghost" id="btnNovaTurma">+ Nova turma</button>
+    <button class="btn-ghost" id="btnGerenciarLivros">📚 Livros</button>
+    <button class="btn-ghost" id="btnSair">Sair</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2 id="turmaNome">Selecione uma turma</h2>
+        <span class="turma-sub" id="turmaSub"></span>
+      </div>
+      <div class="topbar-actions">
+        <div class="view-toggle">
+          <button class="view-btn active" data-view="linha">Histórico</button>
+          <button class="view-btn" data-view="alunos">Resumo por aluno</button>
+        </div>
+        <button class="btn-primary" id="btnNovaTarefa">+ Registrar aula</button>
+      </div>
+    </header>
+
+    <section class="stats" id="statsRow"></section>
+
+    <!-- TIMELINE VIEW -->
+    <section class="view view-linha" id="viewLinha">
+      <div class="timeline" id="timelineList"></div>
+    </section>
+
+    <!-- ALUNOS VIEW -->
+    <section class="view view-alunos hidden" id="viewAlunos">
+      <div class="alunos-grid" id="alunosGrid"></div>
+      <button class="btn-ghost" id="btnNovoAluno">+ Adicionar aluno (máx. 4)</button>
+    </section>
+
+    <div class="empty-state hidden" id="emptyState">
+      <p>Crie ou selecione uma turma para começar 👈</p>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: novo/editar registro de aula -->
+<div class="modal-overlay hidden" id="modalTarefa">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTarefaTitulo">Registrar aula</h3>
+      <button class="btn-close" id="btnFecharTarefaX">&times;</button>
+    </div>
+
+    <label>Presença</label>
+    <div id="fPresencas" class="presencas-list"></div>
+
+    <label>Página / conteúdo do livro</label>
+    <textarea id="fDescricao" rows="2" placeholder="Ex: pág 128 - vídeo até o minuto 1:37"></textarea>
+
+    <label>Andamento dessa página/conteúdo</label>
+    <select id="fStatus">
+      <option value="andamento">Em andamento (continua na próxima aula)</option>
+      <option value="concluida">Concluída (terminou essa parte)</option>
+    </select>
+
+    <div class="form-row">
+      <div>
+        <label>Data da aula</label>
+        <input type="date" id="fData" />
+      </div>
+      <div>
+        <label>Duração da aula</label>
+        <input type="text" id="fHora" placeholder="ex: 50min" />
+      </div>
+    </div>
+
+    <label>O que ficou pendente para a próxima aula</label>
+    <input type="text" id="fObs" placeholder="opcional" />
+
+    <div class="modal-actions">
+      <button class="btn-danger hidden" id="btnExcluirTarefa">Excluir</button>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="btnCancelarTarefa">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarTarefa">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: nova/editar turma -->
+<div class="modal-overlay hidden" id="modalTurma">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTurmaTitulo">Nova turma</h3>
+      <button class="btn-close" id="btnFecharTurmaX">&times;</button>
+    </div>
+    <label>Nome da turma</label>
+    <input type="text" id="fTurmaNome" placeholder="ex: SPK 02A" />
+
+    <label>Livro</label>
+    <select id="fTurmaLivro"></select>
+
+    <div class="form-row">
+      <div>
+        <label>Dia da semana</label>
+        <select id="fTurmaDia">
+          <option value="segunda">Segunda</option>
+          <option value="terca">Terça</option>
+          <option value="quarta">Quarta</option>
+          <option value="quinta">Quinta</option>
+          <option value="sexta">Sexta</option>
+          <option value="sabado">Sábado</option>
+        </select>
+      </div>
+      <div>
+        <label>Horário</label>
+        <input type="time" id="fTurmaHorario" value="17:00" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div id="fTurmaTamanhoWrap">
+        <label>Tamanho da turma</label>
+        <select id="fTurmaTamanho">
+          <option value="1">Individual (1 aluno)</option>
+          <option value="2">Dupla (2 alunos)</option>
+          <option value="3">Trio (3 alunos)</option>
+          <option value="4">4 alunos</option>
+        </select>
+      </div>
+      <div>
+        <label>Cor</label>
+        <input type="color" id="fTurmaCor" value="#5b8def" />
+      </div>
+    </div>
+
+    <div id="fTurmaAlunosWrap">
+      <label>Nome dos alunos</label>
+      <div id="fTurmaAlunosNomes" class="alunos-nomes-inputs"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-danger hidden" id="btnExcluirTurma">Excluir turma</button>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="btnCancelarTurma">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarTurma">Criar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: novo/editar aluno -->
+<div class="modal-overlay hidden" id="modalAluno">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3 id="modalAlunoTitulo">Adicionar aluno</h3>
+      <button class="btn-close" id="btnFecharAlunoX">&times;</button>
+    </div>
+    <label>Nome do aluno</label>
+    <input type="text" id="fAlunoNome" placeholder="ex: Thiago" />
+    <div class="modal-actions">
+      <button class="btn-danger hidden" id="btnExcluirAluno">Excluir aluno</button>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="btnCancelarAluno">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarAluno">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: histórico de presença do aluno -->
+<div class="modal-overlay hidden" id="modalHistoricoAluno">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalHistoricoAlunoTitulo">Histórico</h3>
+      <button class="btn-close" id="btnFecharHistoricoAlunoX">&times;</button>
+    </div>
+    <div id="historicoAlunoLista" class="historico-aluno-lista"></div>
+    <div class="modal-actions">
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="btnFecharHistoricoAluno">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: gerenciar livros -->
+<div class="modal-overlay hidden" id="modalLivros">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Livros</h3>
+      <button class="btn-close" id="btnFecharLivrosX">&times;</button>
+    </div>
+    <div id="livrosLista" class="livros-lista"></div>
+    <label>Novo livro</label>
+    <div class="form-row-inline">
+      <input type="text" id="fLivroNome" placeholder="ex: Speak Your Mind 1A" />
+      <button class="btn-primary" id="btnAdicionarLivro">Adicionar</button>
+    </div>
+    <div class="modal-actions">
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="btnFecharLivros">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
