@@ -392,7 +392,7 @@ function renderAlunos() {
         <div class="aluno-atual-label">Onde a turma parou (${formatDate(ultimoRegistro.data)})</div>
         <div class="aluno-atual-conteudo">${escapeHtml(ultimoRegistro.descricao)}</div>
         <span class="status-pill ${ultimoRegistro.status}">${statusLabel(ultimoRegistro.status)}</span>
-        ${ultimoRegistro.observacao ? `<div class="task-obs">⚠ Próxima aula: ${escapeHtml(ultimoRegistro.observacao)}</div>` : ""}
+        ${obsHtml(ultimoRegistro)}
       </div>
     ` : ""}
     ${state.alunos.map((a) => {
@@ -558,7 +558,8 @@ function renderAll() {
 function renderStats() {
   const totalAulas = state.registros.length;
   const totalMin = state.registros.reduce((sum, r) => sum + parseMinutos(r.hora), 0);
-  const pendencias = state.registros.filter((r) => r.observacao).length;
+  // pendência só conta enquanto a aula não foi concluída
+  const pendencias = state.registros.filter((r) => r.observacao && r.status !== "concluida").length;
   $("statsRow").innerHTML = `
     <div class="stat-card"><div class="stat-value">${state.alunos.length}</div><div class="stat-label">Alunos</div></div>
     <div class="stat-card"><div class="stat-value">${totalAulas}</div><div class="stat-label">Aulas registradas</div></div>
@@ -583,7 +584,7 @@ function renderTimeline() {
           <div>
             <div>${escapeHtml(r.descricao)}</div>
             <div class="timeline-presencas">${tags}</div>
-            ${r.observacao ? `<div class="task-obs">⚠ Próxima aula: ${escapeHtml(r.observacao)}</div>` : ""}
+            ${obsHtml(r)}
           </div>
         </div>
         <div class="timeline-date">${formatDate(r.data)}${r.hora ? " · " + escapeHtml(r.hora) : ""}</div>
@@ -600,6 +601,15 @@ function bindTimelineClicks() {
       if (r) abrirModalRegistro(r);
     });
   });
+}
+
+// observação da aula: pendente (laranja, ⚠) se a aula não foi concluída; resolvida (cinza, ✓) se foi
+function obsHtml(r) {
+  if (!r.observacao) return "";
+  if (r.status === "concluida") {
+    return `<div class="task-obs resolvida">✓ Resolvido: ${escapeHtml(r.observacao)}</div>`;
+  }
+  return `<div class="task-obs">⚠ Próxima aula: ${escapeHtml(r.observacao)}</div>`;
 }
 
 function statusLabel(s) {

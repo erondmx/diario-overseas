@@ -143,6 +143,7 @@ body {
 .dot-andamento { background: var(--andamento); }
 .dot-concluida { background: var(--concluida); }
 .task-obs { margin-top: 6px; font-size: 11px; color: var(--pendente); }
+.task-obs.resolvida { color: var(--text-muted); }
 
 /* TIMELINE */
 .timeline { display: flex; flex-direction: column; gap: 10px; }
