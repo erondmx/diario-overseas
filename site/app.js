@@ -71,6 +71,8 @@ let state = {
 
 const $ = (id) => document.getElementById(id);
 const meuUid = () => auth.currentUser?.uid;
+// quem cancelou continua no histórico, mas não entra em novas aulas
+const alunosAtivos = () => state.alunos.filter((a) => !a.cancelado);
 
 async function salvarComTratativa(fn) {
   try {
@@ -355,12 +357,14 @@ $("btnCancelarAluno").addEventListener("click", () => $("modalAluno").classList.
 $("btnFecharAlunoX").addEventListener("click", () => $("modalAluno").classList.add("hidden"));
 
 function abrirModalAluno(aluno = null) {
-  if (!aluno && state.alunos.length >= 4) { alert("Máximo de 4 alunos por turma."); return; }
+  if (!aluno && alunosAtivos().length >= 4) { alert("Máximo de 4 alunos por turma."); return; }
   state.editandoAlunoId = aluno ? aluno.id : null;
   $("modalAlunoTitulo").textContent = aluno ? "Editar aluno" : "Adicionar aluno";
   $("fAlunoNome").value = aluno?.nome || "";
   $("btnExcluirAluno").classList.toggle("hidden", !aluno);
   $("btnSalvarAluno").textContent = aluno ? "Salvar" : "Adicionar";
+  $("btnAlternarCancelado").classList.toggle("hidden", !aluno);
+  $("btnAlternarCancelado").textContent = aluno?.cancelado ? "Reativar aluno" : "Marcar como cancelado";
   $("modalAluno").classList.remove("hidden");
 }
 
@@ -375,9 +379,17 @@ $("btnSalvarAluno").addEventListener("click", () => salvarComTratativa(async () 
   $("modalAluno").classList.add("hidden");
 }));
 
+$("btnAlternarCancelado").addEventListener("click", () => salvarComTratativa(async () => {
+  const aluno = state.alunos.find((a) => a.id === state.editandoAlunoId);
+  if (!aluno) return;
+  if (aluno.cancelado && alunosAtivos().length >= 4) { alert("Máximo de 4 alunos por turma."); return; }
+  await updateDoc(doc(db, "alunos", aluno.id), { cancelado: !aluno.cancelado });
+  $("modalAluno").classList.add("hidden");
+}));
+
 $("btnExcluirAluno").addEventListener("click", () => salvarComTratativa(async () => {
   if (!state.editandoAlunoId) return;
-  if (!confirm("Excluir este aluno da turma? O histórico de presença dele nas aulas passadas deixará de aparecer.")) return;
+  if (!confirm("Excluir este aluno da turma? As aulas passadas continuam mostrando o nome como (removido), mas o resumo de frequência some.")) return;
   await deleteDoc(doc(db, "alunos", state.editandoAlunoId));
   $("modalAluno").classList.add("hidden");
 }));
@@ -395,18 +407,18 @@ function renderAlunos() {
         ${obsHtml(ultimoRegistro)}
       </div>
     ` : ""}
-    ${state.alunos.map((a) => {
+    ${[...state.alunos].sort((a, b) => !!a.cancelado - !!b.cancelado).map((a) => {
       const registrosDoAluno = state.registros.filter((r) => r.presencas?.[a.id]);
       const totalDoAluno = registrosDoAluno.length;
       const presencas = registrosDoAluno.filter((r) => r.presencas[a.id].presente).length;
       const faltas = totalDoAluno - presencas;
       const pct = totalDoAluno ? Math.round((presencas / totalDoAluno) * 100) : 0;
       return `
-        <div class="aluno-card aluno-card-click" data-id="${a.id}">
+        <div class="aluno-card aluno-card-click ${a.cancelado ? "cancelado" : ""}" data-id="${a.id}">
           <div class="aluno-card-head">
             <div class="aluno-avatar">${escapeHtml((a.nome[0] || "?")).toUpperCase()}</div>
             <div>
-              <div class="aluno-nome">${escapeHtml(a.nome)}</div>
+              <div class="aluno-nome">${escapeHtml(a.nome)} ${a.cancelado ? `<span class="status-pill cancelado">Cancelado</span>` : ""}</div>
               <div class="aluno-sub">${presencas} presença(s) · ${faltas} falta(s)</div>
             </div>
             <button class="aluno-edit-btn" data-edit-id="${a.id}" title="Editar aluno">✎</button>
@@ -460,13 +472,15 @@ $("btnFecharTarefaX").addEventListener("click", () => $("modalTarefa").classList
 
 function abrirModalRegistro(registro = null) {
   if (!state.turmaAtivaId) { alert("Selecione ou crie uma turma primeiro."); return; }
-  if (!state.alunos.length) { alert("Adicione ao menos um aluno na turma primeiro (aba Resumo por aluno)."); return; }
+  // aula antiga continua mostrando quem participou dela, mesmo que tenha cancelado depois
+  const alunosDaAula = state.alunos.filter((a) => !a.cancelado || registro?.presencas?.[a.id]);
+  if (!registro && !alunosDaAula.length) { alert("Esta turma não tem aluno ativo. Adicione ou reative um na aba Resumo por aluno."); return; }
 
   state.editandoRegistroId = registro ? registro.id : null;
   state.editandoRegistroPresencas = registro?.presencas || null;
   $("modalTarefaTitulo").textContent = registro ? "Editar aula" : "Registrar aula";
 
-  $("fPresencas").innerHTML = state.alunos.map((a) => {
+  $("fPresencas").innerHTML = alunosDaAula.map((a) => {
     const info = registro?.presencas?.[a.id];
     const presente = info ? info.presente : true;
     const motivo = info?.motivo || "";
@@ -561,7 +575,7 @@ function renderStats() {
   // pendência só conta enquanto a aula não foi concluída
   const pendencias = state.registros.filter((r) => r.observacao && r.status !== "concluida").length;
   $("statsRow").innerHTML = `
-    <div class="stat-card"><div class="stat-value">${state.alunos.length}</div><div class="stat-label">Alunos</div></div>
+    <div class="stat-card"><div class="stat-value">${alunosAtivos().length}</div><div class="stat-label">Alunos</div></div>
     <div class="stat-card"><div class="stat-value">${totalAulas}</div><div class="stat-label">Aulas registradas</div></div>
     <div class="stat-card"><div class="stat-value">${formatMinutos(totalMin)}</div><div class="stat-label">Tempo total de aula</div></div>
     <div class="stat-card"><div class="stat-value">${pendencias}</div><div class="stat-label">Com pendência p/ próxima aula</div></div>

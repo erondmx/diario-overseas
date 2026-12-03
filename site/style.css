@@ -112,7 +112,7 @@ body {
 
 /* MAIN */
 .main { padding: 24px 32px; overflow-y: auto; }
-.topbar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.topbar { padding-right: 40px; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
 .topbar-title h2 { margin: 0; font-size: 26px; }
 .turma-sub { color: var(--text-muted); font-size: 14px; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
@@ -157,6 +157,7 @@ body {
 .status-pill.andamento { background: var(--andamento); }
 .status-pill.concluida { background: var(--concluida); }
 .status-pill.falta { background: var(--danger); }
+.status-pill.cancelado { background: var(--text-muted); }
 .timeline-date { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .timeline-presencas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .presenca-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
@@ -178,6 +179,8 @@ body {
   font-size: 12px; padding: 4px 6px; border-radius: 6px; flex-shrink: 0;
 }
 .aluno-edit-btn:hover { color: var(--text); background: var(--bg); }
+.aluno-card.cancelado { opacity: 0.6; }
+.btn-cancelar-matricula { width: 100%; margin-top: 12px; }
 .aluno-card-click { cursor: pointer; }
 .aluno-card-click:hover { border-color: var(--primary); }
 .aluno-avatar {
